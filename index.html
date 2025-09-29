@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Ilmiah Dark Mode AI</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.2/math.min.js"></script>
+    
+    <style>
+        /*
+        ==============================
+        CSS STYLING - Dark Mode, Desain HP & Animasi
+        ==============================
+        */
+        :root {
+            /* Palet Warna Dark Mode Mencolok */
+            --bg-body: #0e001f;
+            --bg-container: #1b0038;
+            --bg-calculator: #2c005f;
+            --color-primary: #00ffc7; /* Hijau Neon */
+            --color-accent: #ff8c00; /* Oranye Terang */
+            --color-error: #f70044; /* Merah Menyala */
+            --color-text-light: #ffffff;
+            --color-text-dark: #1b0038;
+            --border-highlight: #7c00ff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--bg-body), #3a006f);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: row;
+            gap: 25px;
+            padding: 25px;
+            background: var(--bg-container);
+            border-radius: 18px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+        }
+
+        /* Kalkulator seukuran HP (Mobile Sizing) */
+        .calculator {
+            width: 330px; 
+            height: 600px; 
+            background-color: var(--bg-calculator);
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 0 25px rgba(124, 0, 255, 0.6);
+            border: 4px solid var(--border-highlight);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Bagian Display/Layar Kalkulator */
+        .display {
+            background-color: #05001a;
+            color: var(--color-text-light);
+            padding: 10px 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            text-align: right;
+            border: 1px solid var(--color-primary);
+            box-shadow: inset 0 0 12px rgba(0, 255, 199, 0.6);
+            min-height: 100px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        #input-history {
+            font-size: 0.9em;
+            color: #a0a0a0;
+            min-height: 1.5em; /* Keterangan Input */
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        #result {
+            font-size: 2.8em;
+            font-weight: bold;
+            color: var(--color-primary); 
+            white-space: nowrap;
+            overflow-x: auto;
+        }
+
+        /* Area Tombol - Tata Letak Simetris (5x5) */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr); 
+            gap: 10px;
+            flex-grow: 1;
+        }
+
+        .btn {
+            background-color: #5500aa;
+            color: var(--color-text-light);
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 4px #440088; /* Shadow untuk efek 3D */
+            user-select: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        /* Animasi Angka (Mock 3D/Mencolok) */
+        .btn.number {
+            background-color: var(--color-primary);
+            color: var(--bg-calculator);
+            font-weight: 900;
+            /* Efek "3D" ringan pada angka */
+            text-shadow: 1.5px 1.5px 0 #00aa85, 3px 3px 0 rgba(0, 0, 0, 0.2); 
+            box-shadow: 0 4px #00aa85;
+        }
+
+        /* Tombol Operasi Dasar */
+        .btn.operator {
+            background-color: var(--color-accent);
+            box-shadow: 0 4px #cc7000;
+        }
+        
+        /* Tombol Fungsi */
+        .btn.function {
+            background-color: var(--border-highlight);
+            box-shadow: 0 4px #5b00cc;
+        }
+        
+        #clear {
+            background-color: var(--color-error);
+            box-shadow: 0 4px #c50036;
+        }
+        
+        /* Tombol Fungsi Ilmiah */
+        .btn.function-advanced {
+            background-color: #3b007d; 
+            font-size: 1em;
+            box-shadow: 0 4px #2a005c;
+        }
+
+
+        /* Animasi Saat Diklik (Click Animation) */
+        .btn:active {
+            box-shadow: 0 0px #440088;
+            transform: translateY(4px) scale(0.95);
+            opacity: 0.95;
+        }
+
+        /* Panel Penjelasan AI (Sisi Kiri) */
+        .ai-explanation {
+            width: 350px;
+            background: #100028;
+            padding: 25px;
+            border-radius: 15px;
+            color: var(--color-text-light);
+            box-shadow: 0 0 25px rgba(0, 0, 0, 0.7);
+            border-left: 4px solid var(--color-accent);
+        }
+
+        .ai-explanation h3 {
+            color: var(--color-accent);
+            border-bottom: 2px solid var(--color-accent);
+            padding-bottom: 10px;
+            margin-top: 0;
+            font-size: 1.3em;
+        }
+
+        .ai-explanation .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background: #2a004a;
+            word-wrap: break-word;
+            font-size: 0.95em;
+            min-height: 200px;
+            border: 1px solid rgba(255, 140, 0, 0.5);
+        }
+        
+        .ai-explanation .status strong {
+            color: var(--color-primary);
+            display: block;
+            margin-top: 5px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="ai-explanation">
+            <h3>🤖 Analisis Rinci AI Simulasi</h3>
+            <p>Panel ini memberikan validasi sintaks dan penjelasan langkah-langkah untuk perhitungan ilmiah yang kompleks.</p>
+            <div class="status">
+                <strong>Ekspresi Input:</strong> <span id="ai-input-status">0</span>
+                <strong>Validasi Sintaks:</strong> <span id="ai-syntax-status" style="color: yellow;">Menunggu Input...</span>
+                <strong>Penjelasan Jawaban:</strong> <span id="ai-explanation-detail">Tekan '=' untuk memicu perhitungan dan analisis rinci.</span>
+            </div>
+        </div>
+        
+        <div class="calculator">
+            <div class="display">
+                <div id="input-history"></div> <div id="result">0</div> </div>
+            
+            <div class="buttons">
+                <button class="btn function" id="clear">AC</button>
+                <button class="btn function-advanced" data-value="^">x^y</button>
+                <button class="btn function-advanced" data-value="sqrt(">&radic;</button>
+                <button class="btn function-advanced" data-value="log(">log</button>
+                <button class="btn operator" data-value="/">/</button>
+
+                <button class="btn function-advanced" data-value="sin(">sin</button>
+                <button class="btn number" data-value="7">7</button>
+                <button class="btn number" data-value="8">8</button>
+                <button class="btn number" data-value="9">9</button>
+                <button class="btn operator" data-value="*">×</button>
+
+                <button class="btn function-advanced" data-value="exp(" id="exp-btn">e^x</button>
+                <button class="btn number" data-value="4">4</button>
+                <button class="btn number" data-value="5">5</button>
+                <button class="btn number" data-value="6">6</button>
+                <button class="btn operator" data-value="-">-</button>
+
+                <button class="btn function-advanced" data-value="pi">π</button>
+                <button class="btn number" data-value="1">1</button>
+                <button class="btn number" data-value="2">2</button>
+                <button class="btn number" data-value="3">3</button>
+                <button class="btn operator" data-value="+">+</button>
+
+                <button class="btn function-advanced" data-value="(">(</button>
+                <button class="btn number" data-value="0">0</button>
+                <button class="btn function-advanced" data-value=")">)</button>
+                <button class="btn number" data-value=".">.</button>
+                <button class="btn function" id="equals">=</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const inputHistory = document.getElementById('input-history');
+        const resultDisplay = document.getElementById('result');
+        const buttons = document.querySelectorAll('.btn');
+        const aiInputStatus = document.getElementById('ai-input-status');
+        const aiSyntaxStatus = document.getElementById('ai-syntax-status');
+        const aiExplanationDetail = document.getElementById('ai-explanation-detail');
+        
+        let currentExpression = '';
+        let result = '';
+
+        // Gunakan Math.js untuk parsing ekspresi canggih
+        const math = window.math;
+
+        // Fungsi Simulasi untuk Panel AI
+        function updateAIStatus(expression, syntaxOK = true, resultValue = null, errorMsg = '') {
+            aiInputStatus.textContent = expression || '0';
+            
+            if (syntaxOK) {
+                aiSyntaxStatus.textContent = '✅ Sintaks Benar (OK)';
+                aiSyntaxStatus.style.color = 'var(--color-primary)';
+            } else {
+                aiSyntaxStatus.textContent = `❌ Error Sintaks: ${errorMsg.substring(0, 50)}...`;
+                aiSyntaxStatus.style.color = 'var(--color-error)';
+            }
+
+            if (resultValue !== null && syntaxOK) {
+                // Simulasi penjelasan rinci AI
+                let explanation = `Perhitungan berhasil. Hasil: ${resultValue}.`;
+                
+                // Cek fungsi kompleks yang digunakan
+                const usedFunctions = expression.match(/(sin|log|exp|\^|sqrt)/g) || [];
+                if (usedFunctions.length > 0) {
+                    explanation += ` Ini adalah perhitungan ${usedFunctions.join(', ').replace('^', 'perpangkatan')} yang kompleks.`;
+                } else {
+                    explanation += ` Ini adalah perhitungan aritmatika dasar (linier).`;
+                }
+
+                // Tambahkan detail khusus (simulasi)
+                if (expression.includes('pi')) {
+                    explanation += ` Konstanta π digunakan (sekitar ${math.pi.toFixed(4)}).`;
+                }
+
+                aiExplanationDetail.textContent = explanation;
+            } else if (!syntaxOK) {
+                 aiExplanationDetail.textContent = `Ekspresi Anda tidak dapat dihitung. Mohon periksa penempatan kurung atau operator.`;
+            } else {
+                 aiExplanationDetail.textContent = 'Menunggu tombol \'=\' untuk analisis AI simulasi.';
+            }
+        }
+
+        // Fungsi untuk menangani input tombol
+        function handleInput(value) {
+            
+            // Mengganti simbol display ke format Math.js untuk evaluasi
+            const mathjsValue = value
+                .replace('×', '*')
+                .replace('÷', '/')
+                .replace('^', '^') 
+                .replace('π', 'pi')
+                .replace('√', 'sqrt');
+
+
+            if (value === '=') {
+                try {
+                    // Membersihkan ekspresi untuk Math.js
+                    const expressionToEvaluate = currentExpression
+                        .replace(/×/g, '*') // Ganti simbol '×' menjadi '*'
+                        .replace(/√/g, 'sqrt') // Ganti simbol '√' menjadi 'sqrt'
+                        .replace(/π/g, 'pi'); // Ganti simbol 'π' menjadi 'pi'
+
+                    // Evaluasi menggunakan math.js
+                    let calculatedResult = math.evaluate(expressionToEvaluate);
+
+                    // Pastikan hasil adalah string yang layak tampil
+                    if (typeof calculatedResult !== 'string') {
+                        calculatedResult = calculatedResult.toString();
+                    }
+                    
+                    inputHistory.textContent = currentExpression + ' =';
+                    resultDisplay.textContent = calculatedResult;
+                    currentExpression = calculatedResult; 
+                    result = calculatedResult;
+                    
+                    // Update AI Panel
+                    updateAIStatus(expressionToEvaluate, true, calculatedResult);
+
+                } catch (error) {
+                    resultDisplay.textContent = 'Error Sintaks';
+                    inputHistory.textContent = currentExpression + ' =';
+                    currentExpression = '';
+                    
+                    // Update AI Panel dengan status Error
+                    updateAIStatus(inputHistory.textContent, false, null, error.message);
+                }
+            } else if (value === 'AC') {
+                currentExpression = '';
+                resultDisplay.textContent = '0';
+                inputHistory.textContent = '';
+                result = '';
+                
+                // Reset AI Panel
+                updateAIStatus('', true, null);
+
+            } else {
+                
+                // Logika untuk memulai ekspresi baru setelah mendapatkan hasil
+                if (result !== '' && !['+', '×', '/', '-', '^', '(', ')'].includes(value) && !value.includes('(')) {
+                    currentExpression = '';
+                    result = '';
+                }
+                
+                // Tambahkan input baru
+                currentExpression += value;
+                inputHistory.textContent = currentExpression;
+                resultDisplay.textContent = currentExpression;
+                
+                // Update AI Panel (Simulasi Validasi Sintaks Real-time)
+                try {
+                    // Coba parsing sebagian untuk memicu error sintaks lebih awal (Simulasi)
+                    math.parse(currentExpression.replace(/×/g, '*').replace(/√/g, 'sqrt').replace(/π/g, 'pi'));
+                    updateAIStatus(currentExpression, true, null);
+                } catch (error) {
+                    // Jika ada error sintaks saat input (misal: "++" atau operator ganda)
+                    updateAIStatus(currentExpression, false, null, error.message);
+                }
+            }
+            
+            // Auto-scroll ke kanan jika ekspresi panjang
+            resultDisplay.scrollLeft = resultDisplay.scrollWidth;
+        }
+
+        // Menambahkan event listener ke semua tombol
+        buttons.forEach(button => {
+            button.addEventListener('click', () => {
+                const value = button.dataset.value || button.textContent;
+                handleInput(value);
+            });
+        });
+
+        // Inisialisasi status AI saat pertama kali loading
+        updateAIStatus('', true, null);
+    </script>
+
+</body>
+</html>
